@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#bdfff1" />
   <meta name="description" content="Three grabs, one claw. Test your skill in Claw Club, a tactile prize arcade." />
   <title>Claw Club</title>
-  <script type="module" crossorigin src="/assets/index-CYtArd3n.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Bmra9m6j.css">
+  <script type="module" crossorigin src="/game.js"></script>
+  <link rel="stylesheet" crossorigin href="/game.css">
 </head>
 <body>
   <main class="layout">
@@ -48,15 +48,15 @@
             <div id="joystick" class="joystick" role="group" aria-label="Move the claw with the arrow keys or drag the joystick" tabindex="0">
               <div class="joystick-hardware" aria-hidden="true">
                 <i class="direction up"></i><i class="direction left"></i><i class="direction right"></i><i class="direction down"></i>
-                <div class="joystick-well"><div class="joystick-stick"></div></div>
+                <div class="joystick-well"><div class="shaft"></div><div class="joystick-stick"></div></div>
               </div>
               <div id="thumb-guide" class="thumb-guide" aria-hidden="true" hidden><div class="thumb-puck"></div></div>
             </div>
             <span class="control-label">Move</span>
           </div>
           <p id="deck-instruction" class="deck-instruction" data-state="aim">
-            <strong id="deck-action">Drag to aim</strong>
-            <span id="deck-detail">Lower, then hold grab</span>
+            <strong id="deck-action">Aim &amp; lower</strong>
+            <span id="deck-detail">Then hold grab</span>
           </p>
           <div class="control grab-control">
             <button id="grab" class="grab" type="button" aria-label="Hold to grab" aria-pressed="false"><span class="grab-cap" aria-hidden="true"><i></i></span></button>
