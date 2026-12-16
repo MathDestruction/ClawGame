@@ -32,22 +32,12 @@ import { stickPose, gripLimit, RenderBudget } from "./tuning.mjs";
   }
 })();
 var prizes = {
-    ball: {
-      name: `Bouncy Ball`,
-      points: 10,
-      color: `#5ca5f3`,
-      width: 1.25,
-      height: 1.25,
-      density: 0.82,
-      friction: 0.62,
-      bounce: 0.56,
-    },
     beanbag: {
       name: `Bean Bag`,
       points: 20,
       color: `#a0d658`,
-      width: 1.49,
-      height: 0.98,
+      width: 1.32,
+      height: 0.89,
       density: 1.06,
       friction: 0.82,
       bounce: 0.07,
@@ -56,8 +46,8 @@ var prizes = {
       name: `Felt Star`,
       points: 30,
       color: `#f88094`,
-      width: 1.56,
-      height: 1.48,
+      width: 1.64,
+      height: 1.55,
       density: 0.85,
       friction: 0.85,
       bounce: 0.15,
@@ -66,8 +56,8 @@ var prizes = {
       name: `Prism Gem`,
       points: 40,
       color: `#b58df1`,
-      width: 1.26,
-      height: 1.16,
+      width: 1.02,
+      height: 0.94,
       density: 1.28,
       friction: 0.39,
       bounce: 0.22,
@@ -76,8 +66,8 @@ var prizes = {
       name: `Plush Moth`,
       points: 50,
       color: `#a7a9ff`,
-      width: 1.63,
-      height: 1.5,
+      width: 1.91,
+      height: 1.72,
       density: 0.91,
       friction: 0.77,
       bounce: 0.12,
@@ -88,7 +78,6 @@ function n(t) {
   return typeof t == `string` && Object.hasOwn(prizes, t);
 }
 var r = {
-    ball: [64, 79, 383, 391],
     beanbag: [558, 109, 422, 358],
     star: [1069, 63, 424, 408],
     gem: [71, 579, 370, 397],
@@ -280,7 +269,7 @@ var s = new Set([`ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`]),
   };
 var Xa = 7.42,
   Za = 7.15,
-  chute = { left: 8.02, right: 9.82, lip: 4.82, gate: 5.88, floor: 7.06 },
+  chute = { left: 7.56, right: 9.82, lip: 3.73, gate: 5.35, floor: 7.06 },
   STEP = 1 / 60,
   $a = [
     [0, 0],
@@ -293,7 +282,8 @@ var Xa = 7.42,
   no = Vec2(0, -0.32),
   ro = 0.97,
   io = 6.75,
-  ao = 0.81,
+  // Jaw tip gap = 2 × (0.6 + 0.98 sin(angle) − 0.14 cos(angle)).
+  ao = 0.595,
   oo = -0.46,
   so = { friction: 0.52, restitution: 0.1 },
   co = (e, t, n) => Math.max(t, Math.min(n, e));
@@ -307,10 +297,10 @@ function lo(e) {
 function makePile(e) {
   let t = lo(e),
     n = [
-      `ball`,
-      `ball`,
-      `ball`,
-      `ball`,
+      `moth`,
+      `star`,
+      `gem`,
+      `beanbag`,
       `beanbag`,
       `beanbag`,
       `beanbag`,
@@ -329,12 +319,12 @@ function makePile(e) {
     [n[e], n[r]] = [n[r], n[e]];
   }
   return n.map((e, n) => {
-    let r = n % 5,
-      i = Math.floor(n / 5);
+    let r = n % 4,
+      i = Math.floor(n / 4);
     return {
       kind: e,
-      x: 1.03 + r * 1.42 + (i % 2) * 0.45 + (t() - 0.5) * 0.22,
-      y: 5.75 - i * 1.24,
+      x: 1.09 + r * 1.82 + (t() - 0.5) * 0.11,
+      y: 6.19 - i * 1.48,
       angle: (t() - 0.5) * 1.5,
     };
   });
@@ -352,8 +342,6 @@ function prizeShapes(t) {
     i = n / 2,
     a = r / 2;
   switch (t) {
-    case `ball`:
-      return [Circle(i)];
     case `beanbag`:
       return [fo(i, a)];
     case `gem`:
@@ -467,6 +455,7 @@ var Machine = class {
       let t = this.prizes.map((e) => Vec2.clone(e.body.getPosition()));
       (this.moveTrolley(e.x, e.held),
         this.reel(e.y),
+        this.alignHead(),
         this.moveJaws(e.held),
         this.world.step(STEP, 10, 5),
         this.checkGrip(e.held),
@@ -477,7 +466,7 @@ var Machine = class {
         r = this.trolley.getLinearVelocity().x,
         i = r + co(e * (t ? 2.7 : 3.55) - r, -13 * STEP, 13 * STEP);
       this.trolley.setLinearVelocity(
-        Vec2(co(i, (0.82 - n) / STEP, (9.19 - n) / STEP), 0),
+        Vec2(co(i, (0.82 - n) / STEP, (8.86 - n) / STEP), 0),
       );
     }
     reel(e) {
@@ -505,6 +494,20 @@ var Machine = class {
           (this.gripped?.body.getMass() ?? 0),
         c = co(s * (615 * (i - this.cableLength) + 21 * o), 0, s * 65);
       this.claw.applyForce(Vec2.mul(-c, r), n, !0);
+    }
+    alignHead() {
+      // Damped coupling to the cable. Keep a little give on contact.
+      const eye = this.eyelet,
+        trolley = this.trolley.getPosition();
+      const lean = Math.atan2(
+        trolley.x - eye.x,
+        Math.max(1, eye.y - trolley.y),
+      );
+      const target = co(lean, -0.19, 0.19);
+      const error = target - this.claw.getAngle();
+      this.claw.setAngularVelocity(
+        co(0.32 * this.claw.getAngularVelocity() + 14 * error, -5, 5),
+      );
     }
     moveJaws(e) {
       (this.hinges.forEach((t, n) => {
@@ -656,8 +659,8 @@ var Machine = class {
           enableMotor: !0,
           maxMotorTorque: 3.7,
           enableLimit: !0,
-          lowerAngle: e === 1 ? oo : -0.81,
-          upperAngle: e === 1 ? ao : 0.46,
+          lowerAngle: e === 1 ? oo : -ao,
+          upperAngle: e === 1 ? ao : -oo,
         },
         this.claw,
         n,
@@ -729,9 +732,9 @@ function wo(e) {
       0.06,
       chute.lip + 0.07,
       2.12,
-      2.49,
+      7.31 - chute.lip,
       0.2,
-      So(e, 4.9, 7.3, [`#8edfca`, `#65c4ad`]),
+      So(e, chute.lip, 7.3, [`#8edfca`, `#65c4ad`]),
       `#4aa98f`,
       0.055,
     ),
@@ -740,19 +743,19 @@ function wo(e) {
       0.3,
       chute.lip + 0.35,
       1.48,
-      1.55,
+      6.37 - chute.lip,
       0.2,
-      So(e, 5.17, 6.72, [`#58b8a3`, `#6ac7b5`]),
+      So(e, chute.lip + 0.35, 6.72, [`#58b8a3`, `#6ac7b5`]),
       `#439c83`,
       0.043,
     ),
     e.save(),
     e.beginPath(),
-    e.roundRect(0.32, 5.19, 1.44, 1.51, 0.18),
+    e.roundRect(0.32, chute.lip + 0.37, 1.44, 6.33 - chute.lip, 0.18),
     e.clip());
   for (let t = -5; t < 12; t++) {
     let n = 0 + t * 0.24;
-    yo(e, n, 6.8, n + 1.45, 5.19, `#c6ffee3c`, 0.091);
+    yo(e, n, 6.8, n + 1.45, chute.lip + 0.37, `#c6ffee3c`, 0.091);
   }
   (e.restore(),
     _o(
@@ -760,9 +763,9 @@ function wo(e) {
       -0.105,
       chute.lip,
       0.21,
-      2.59,
+      7.41 - chute.lip,
       0.087,
-      So(e, 4.82, 7.42, [`#a8f2cf`, `#7be1b5`, `#4ab891`]),
+      So(e, chute.lip, 7.42, [`#a8f2cf`, `#7be1b5`, `#4ab891`]),
       `#39866c`,
       0.051,
     ),
@@ -788,9 +791,9 @@ function wo(e) {
     Co(
       e,
       [
-        [0 + t - 0.083, 5.54],
-        [0 + t, 5.64],
-        [0 + t + 0.083, 5.54],
+        [0 + t - 0.083, chute.lip + 0.78],
+        [0 + t, chute.lip + 0.88],
+        [0 + t + 0.083, chute.lip + 0.78],
       ],
       `#eeffae`,
       0.056,
@@ -938,11 +941,86 @@ var Renderer = class {
         (this.canvas.width !== n || this.canvas.height !== r) &&
           ((this.canvas.width = n), (this.canvas.height = r)));
     }
-    bank() {
+    bursts = [];
+    caught(prize) {
+      const { x, y } = prize.body.getPosition();
+      this.bursts.push({ x, y, age: 0, duration: 0.44, points: 0 });
+    }
+    bank(points) {
       this.flash = 0.62;
+      this.bursts.push({
+        x: (chute.left + chute.right) / 2,
+        y: chute.lip,
+        age: 0,
+        duration: 1.15,
+        points,
+      });
     }
     reset() {
       this.flash = 0;
+      this.bursts.length = 0;
+    }
+    drawFeedback(dt, reduced) {
+      const ctx = this.ctx;
+      for (let index = this.bursts.length - 1; index >= 0; index--) {
+        const burst = this.bursts[index];
+        burst.age += dt;
+        const progress = burst.age / burst.duration;
+        if (progress >= 1) {
+          this.bursts.splice(index, 1);
+          continue;
+        }
+        const scoring = burst.points > 0;
+        ctx.save();
+        ctx.translate(burst.x, burst.y);
+        ctx.globalAlpha = Math.min(1, (1 - progress) * 4);
+        if (!reduced) {
+          const count = scoring ? 22 : 10;
+          for (let j = 0; j < count; j++) {
+            const angle = j * 2.4;
+            const distance =
+              (0.65 + progress * (scoring ? 2.3 : 1)) * (1 + 0.14 * (j % 3));
+            ctx.save();
+            ctx.translate(
+              Math.cos(angle) * distance,
+              Math.sin(angle) * distance * (scoring ? 0.65 : 1) +
+                (scoring ? progress * (progress * 4 - 5) : 0),
+            );
+            ctx.rotate(angle + progress * 4);
+            ctx.fillStyle = ["#fffef0", "#ffca35", "#ff7774", "#86ffce"][j % 4];
+            ctx.strokeStyle = "#78522399";
+            ctx.lineWidth = 0.024;
+            ctx.beginPath();
+            if (scoring && j % 2) ctx.rect(-0.055, -0.12, 0.11, 0.24);
+            else
+              for (let k = 0; k < 8; k++) {
+                const radius = k % 2 ? 0.045 : 0.165;
+                ctx.lineTo(
+                  radius * Math.cos((k * Math.PI) / 4),
+                  radius * Math.sin((k * Math.PI) / 4),
+                );
+              }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        if (scoring) {
+          ctx.translate(0, -0.65 - (reduced ? 0 : progress * 1.15));
+          ctx.font = '800 .84px "DM Sans", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 0.145;
+          ctx.strokeStyle = "#184337";
+          ctx.fillStyle = "#ffef72";
+          const label = "+" + burst.points;
+          ctx.strokeText(label, 0, 0);
+          ctx.fillText(label, 0, 0);
+        }
+        ctx.restore();
+      }
     }
     render(t, n, r) {
       if (this.budget.update(n)) this.resize();
@@ -972,6 +1050,7 @@ var Renderer = class {
         this.drawClaw(t),
         this.drawGlass(),
         this.drawChuteFlash(n, r));
+      this.drawFeedback(n, r);
     }
     drawPrize(t, n, r) {
       let i = this.ctx,
@@ -1283,6 +1362,10 @@ var Sound = class {
       ((this.lastImpact = t),
       this.note(95, 54, 0.069, Math.min(0.09, e * 0.015), `sine`));
   }
+  caught() {
+    this.note(660, 880, 0.11, 0.075, "sine");
+    this.note(988, 1175, 0.14, 0.065, "sine", 0.059);
+  }
   score() {
     for (let [e, t] of [523.25, 659.25, 783.99].entries())
       this.note(t, t * 1.01, 0.19, 0.07, `triangle`, e * 0.069);
@@ -1437,7 +1520,7 @@ function showInstructions() {
     ([Ro.textContent, zo.textContent] = us[e]),
     e === `carry` &&
       (Uo.textContent = `Prize held. Keep holding and steer over the chute.`),
-    e === `drop` && (Uo.textContent = `Over the chute. Release!.`));
+    e === `drop` && (Uo.textContent = `Over the chute. Release!`));
 }
 function fs() {
   (controls.clear(), sound.move(0, 0), (ts = 0), (es = 0));
@@ -1497,11 +1580,17 @@ function tick(t) {
       ts >= STEP;
       ts -= STEP
     ) {
-      ($o.step(t), sound.impact($o.impacts));
+      const previousGrip = $o.gripped;
+      $o.step(t);
+      sound.impact($o.impacts);
+      if (!previousGrip && $o.gripped) {
+        renderer.caught($o.gripped);
+        sound.caught();
+      }
       for (let t of $o.drainBanks()) {
         let n = $.bank(t.id, t.kind);
         n &&
-          (renderer.bank(),
+          (renderer.bank(n),
           Yo.matches ||
             Bo.animate(
               [
